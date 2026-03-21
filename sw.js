@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spray-pro-v10';
+const CACHE_NAME = 'spray-pro-v11';
 const urlsToCache = [
   './',
   './index.html',
