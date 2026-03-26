@@ -505,6 +505,14 @@
       background: var(--table-row-hover);
     }
 
+    .premium-table tbody tr.row-ok {
+      background: rgba(56, 239, 125, 0.07);
+    }
+
+    .premium-table tbody tr.row-ok:hover {
+      background: rgba(56, 239, 125, 0.12);
+    }
+
     /* Responsividade p/ Tabela em modo retrato (mobile) */
     @media screen and (max-width: 768px) and (orientation: portrait) {
       .premium-table {
@@ -1126,10 +1134,18 @@
         });
       });
 
-      // Sort by recommended, then closest to ref pressure (3bar or 43.5psi)
+      // Sort by recommendation status, then by average-pressure proximity,
+      // then by broader useful speed window.
       rows.sort((a, b) => {
         if (a.ok !== b.ok) return a.ok ? -1 : 1;
-        return Math.abs(a.pVavg - pRef()) - Math.abs(b.pVavg - pRef());
+
+        const diffA = Math.abs(a.pVavg - pRef());
+        const diffB = Math.abs(b.pVavg - pRef());
+        if (diffA !== diffB) return diffA - diffB;
+
+        const windowA = (a.vAtPmax - a.vAtPmin);
+        const windowB = (b.vAtPmax - b.vAtPmin);
+        return windowB - windowA;
       });
 
       renderCards(rows, pMin, pMax, vMin, vMax);
@@ -1187,6 +1203,10 @@
                 <span class="metric-label">Faixa Ideal (km/h)</span>
                 <span class="metric-val">${r.vAtPmin.toFixed(1)} - ${r.vAtPmax.toFixed(1)}</span>
             </div>
+            <div class="metric-row">
+                <span class="metric-label">Vazão Alvo</span>
+                <span class="metric-val">${parseFloat(document.getElementById('numRate').value || 0).toFixed(1)} L/ha</span>
+            </div>
         </div>
         <div>
             <span class="status-badge ${statusType}">${customText}</span>
@@ -1201,10 +1221,13 @@
       const sysPMin = parseFloat(numPMin.value);
       const sysPMax = parseFloat(numPMax.value);
 
+      const targetRate = parseFloat(document.getElementById('numRate').value || 0);
+
       let html = `<thead>
         <tr>
           <th style="text-align:left">ISO</th>
           <th title="Vazão de fábrica Padrão ISO">Q@3bar<br><span style="font-size:10px; font-weight:400;">(43.5 psi)</span></th>
+          <th>Vazão Alvo</th>
           <th>Pressão V. Mín</th>
           <th>Pressão V. Méd</th>
           <th>Pressão V. Máx</th>
@@ -1220,9 +1243,12 @@
           return `<td data-label="${lbl}" style="color:${color}; font-family: Outfit; font-weight: 600;">${isNaN(p) || !isFinite(p) ? '--' : p.toFixed(1)} ${pUnit}</td>`;
         };
 
-        html += `<tr>
+        const rateColor = r.ok ? 'var(--accent-green)' : 'var(--text-muted)';
+
+        html += `<tr class="${r.ok ? 'row-ok' : ''}">
             <td data-label="Bico ISO" style="text-align:left; font-weight:bold; color:${r.nz.color}">ISO ${r.nz.iso}</td>
             <td data-label="Q@3bar (43.5 psi)" style="font-family: Outfit; color:var(--text-muted)">${r.nz.q3.toFixed(2)}</td>
+            <td data-label="Vazão Alvo (L/ha)" style="font-family: Outfit; color:${rateColor}; font-weight: 700;">${targetRate.toFixed(1)} L/ha</td>
             ${makeCell("Pressão V. Mín", r.pressures[0])}
             ${makeCell("Pressão V. Méd", r.pressures[1])}
             ${makeCell("Pressão V. Máx", r.pressures[2])}
